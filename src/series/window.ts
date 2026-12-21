@@ -24,6 +24,11 @@ const TIMEFRAME_DAYS: Record<Timeframe, number | null> = {
   MAX: null,
 };
 
+/** Trailing trading-day count for a timeframe; `null` = entire series (MAX). */
+export function timeframeTradingDays(timeframe: Timeframe): number | null {
+  return TIMEFRAME_DAYS[timeframe];
+}
+
 /** Slice the trailing window for a timeframe. Returns the whole series for MAX. */
 export function windowSeries(series: PriceSeries, timeframe: Timeframe): PriceSeries {
   const n = TIMEFRAME_DAYS[timeframe];

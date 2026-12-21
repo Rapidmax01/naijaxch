@@ -1,5 +1,6 @@
 export { getAdjustedSeries } from './series';
 export { getPortfolioSeries } from './portfolio';
+export { getBenchmarkSeries } from './benchmark';
 export {
   getMarketMovers,
   type MarketMovers,

@@ -17,6 +17,7 @@ export {
   DEFAULT_TIMEFRAME,
   TIMEFRAMES,
   fiftyTwoWeekStats,
+  timeframeTradingDays,
   windowSeries,
   windowStats,
   type FiftyTwoWeekStats,
@@ -24,6 +25,8 @@ export {
   type WindowStats,
 } from './window';
 export { buildPortfolioSeries, type Holding } from './portfolio';
+export { buildCompareSeries, type CompareLine, type CompareSeries } from './compare';
+export { BENCHMARK_LABEL, BENCHMARK_TICKER, buildEqualWeightIndex } from './benchmark';
 export { priceContext, priceOnOrBefore, type PriceContext } from './context';
 export {
   bollinger,

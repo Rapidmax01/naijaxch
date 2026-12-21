@@ -1,0 +1,43 @@
+name: Daily close digest
+
+# Triggers the app's daily close job after the NGX close (proposal 0011).
+# Inert until configured: set the repository VARIABLE `APP_URL` and SECRET
+# `CRON_SECRET` (same value as the app's CRON_SECRET). The app itself still
+# refuses to send unless DIGEST_SEND_ENABLED=true and the other switches in
+# src/notify/config.ts are on — this workflow only knocks on the door.
+
+on:
+  schedule:
+    # 17:30 UTC = 18:30 WAT, Mon–Fri — after the 14:30 WAT close and the EOD ingest.
+    - cron: '30 17 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (build, send nothing)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: daily-close
+  cancel-in-progress: false
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call the daily close job
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::notice::APP_URL / CRON_SECRET not configured — skipping (scheduler not enabled yet)."
+            exit 0
+          fi
+          QUERY=""
+          if [ "$DRY_RUN" = "1" ]; then QUERY="?dryRun=1"; fi
+          curl --fail-with-body --silent --show-error --max-time 300 \
+            -X POST "$APP_URL/api/jobs/daily-close$QUERY" \
+            -H "Authorization: Bearer $CRON_SECRET"

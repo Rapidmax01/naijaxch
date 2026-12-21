@@ -18,6 +18,7 @@
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",
     "ingest": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/ingestion/run.ts",
+    "digest:run": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/jobs/daily-close-cli.ts",
     "ai:generate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/ai/generate.ts"
   },
   "prisma": {

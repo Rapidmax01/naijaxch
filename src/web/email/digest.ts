@@ -26,6 +26,8 @@ export interface RenderOptions {
   appUrl: string;
   /** One-click unsubscribe link (signed token — D-F). */
   unsubscribeUrl: string;
+  /** 'alerts' = alerts-only email for users who haven't turned on the digest. */
+  kind?: 'digest' | 'alerts';
 }
 
 export interface RenderedEmail {
@@ -74,7 +76,10 @@ export function alertSentence(a: FiredAlert, name: (t: string) => string): strin
   }
 }
 
-export function digestSubject(m: DigestModel): string {
+export function digestSubject(m: DigestModel, kind: 'digest' | 'alerts' = 'digest'): string {
+  if (kind === 'alerts') {
+    return `NaijaXch · ${m.alerts.length} alert${m.alerts.length === 1 ? '' : 's'} at the close, ${formatDate(m.tradingDate)}`;
+  }
   const parts = [`NaijaXch · Market close, ${formatDate(m.tradingDate)}`];
   if (m.watchlist?.avgPct != null) parts[0] += `: your watchlist ${formatPct(m.watchlist.avgPct)}`;
   if (m.alerts.length > 0) parts.push(`${m.alerts.length} alert${m.alerts.length === 1 ? '' : 's'}`);
@@ -84,7 +89,8 @@ export function digestSubject(m: DigestModel): string {
 export function renderDigestEmail(m: DigestModel, opts: RenderOptions): RenderedEmail {
   const name = (t: string) => m.names[t] ?? t;
   const stockUrl = (t: string) => `${opts.appUrl}/stocks/${encodeURIComponent(t)}`;
-  const subject = digestSubject(m);
+  const kind = opts.kind ?? 'digest';
+  const subject = digestSubject(m, kind);
 
   const html: string[] = [];
   const text: string[] = [];
@@ -198,7 +204,9 @@ export function renderDigestEmail(m: DigestModel, opts: RenderOptions): Rendered
   const footer = [
     DIGEST_DISCLAIMER,
     dataNote(m.sampleData),
-    'You get this email because you turned on the daily close digest.',
+    kind === 'alerts'
+      ? 'You get this email because you set alerts on NaijaXch. Unsubscribing pauses all your alerts.'
+      : 'You get this email because you turned on the daily close digest.',
   ];
   text.push('', '—', ...footer, `Unsubscribe: ${opts.unsubscribeUrl}`, `Email settings: ${opts.appUrl}/account`);
 
@@ -208,7 +216,7 @@ export function renderDigestEmail(m: DigestModel, opts: RenderOptions): Rendered
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;padding:28px">
 <tr><td>
-<div style="font-size:12px;color:${UP};font-weight:700;letter-spacing:.08em">NAIJAXCH · MARKET CLOSE</div>
+<div style="font-size:12px;color:${UP};font-weight:700;letter-spacing:.08em">NAIJAXCH · ${kind === 'alerts' ? 'YOUR ALERTS' : 'MARKET CLOSE'}</div>
 <h1 style="font-size:22px;margin:4px 0 0">${esc(formatDate(m.tradingDate))}</h1>
 ${m.sampleData ? `<p style="margin:8px 0 0;padding:6px 10px;background:#fef3c7;border-radius:6px;font-size:12px;color:#92400e">${esc(dataNote(true))}</p>` : ''}
 ${html.join('\n')}

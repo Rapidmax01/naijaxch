@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PriceSeries } from '../types';
-import { windowSeries, windowStats } from '../window';
+import { fiftyTwoWeekStats, windowSeries, windowStats } from '../window';
 
 function makeSeries(closes: number[], volume = 1000): PriceSeries {
   return {
@@ -77,5 +77,28 @@ describe('windowStats', () => {
 
   it('returns null for an empty series', () => {
     expect(windowStats({ ticker: 'X', points: [] })).toBeNull();
+  });
+});
+
+describe('fiftyTwoWeekStats', () => {
+  it('finds the trailing 52-week high/low and where the latest close sits', () => {
+    // Latest close 110; range low 100, high 120.
+    const s = makeSeries([100, 120, 105, 110]);
+    const f = fiftyTwoWeekStats(s)!;
+    expect(f.high).toBe(120);
+    expect(f.low).toBe(100);
+    expect(f.pctBelowHigh).toBeCloseTo(8.33, 2); // (120-110)/120
+    expect(f.pctAboveLow).toBe(10); // (110-100)/100
+  });
+
+  it('only looks back 252 trading days', () => {
+    // An early spike beyond the 252-day window must not count.
+    const closes = [1000, ...Array.from({ length: 260 }, () => 50)];
+    const f = fiftyTwoWeekStats(makeSeries(closes))!;
+    expect(f.high).toBe(50); // the 1000 spike is out of the lookback
+  });
+
+  it('returns null for an empty series', () => {
+    expect(fiftyTwoWeekStats({ ticker: 'X', points: [] })).toBeNull();
   });
 });

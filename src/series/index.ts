@@ -16,8 +16,10 @@ export {
 export {
   DEFAULT_TIMEFRAME,
   TIMEFRAMES,
+  fiftyTwoWeekStats,
   windowSeries,
   windowStats,
+  type FiftyTwoWeekStats,
   type Timeframe,
   type WindowStats,
 } from './window';

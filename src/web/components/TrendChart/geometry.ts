@@ -46,6 +46,12 @@ export interface Candle {
   up: boolean;
 }
 
+/** A value-axis gridline: the (rounded-for-display) value and its pixel row. */
+export interface AxisTick {
+  value: number;
+  y: number;
+}
+
 export interface ChartGeometry {
   /** SVG path `d` for the line. */
   line: string;
@@ -61,16 +67,28 @@ export interface ChartGeometry {
   bands: BandPath[];
   /** Candlestick geometry (only when `candles` is requested). */
   candles: Candle[];
+  /** Evenly-spaced value-axis gridlines (empty for a flat/empty series). */
+  ticks: AxisTick[];
+  /** Map a domain value to its pixel row using the same (linear/log) scale. */
+  projectY: (value: number) => number;
   min: number;
   max: number;
 }
+
+/** Value-axis scale. Log only applies to strictly-positive price domains. */
+export type AxisScale = 'linear' | 'log';
 
 export interface ChartDims {
   width: number;
   height: number;
   /** Inner padding so the stroke/dot isn't clipped at edges. */
   padding?: number;
+  /** Value-axis scale (default linear). Log is ignored unless the domain is > 0. */
+  scale?: AxisScale;
 }
+
+/** How many value-axis gridlines to emit (interval count = TICK_STEPS). */
+const TICK_STEPS = 4;
 
 /**
  * Map adjClose (and any overlay series) to SVG coordinates over a shared
@@ -98,6 +116,8 @@ export function buildGeometry(
       overlays: [],
       bands: [],
       candles: [],
+      ticks: [],
+      projectY: () => h / 2,
       min: 0,
       max: 0,
     };
@@ -119,11 +139,28 @@ export function buildGeometry(
   }
   const min = Math.min(...domainValues);
   const max = Math.max(...domainValues);
-  const span = max - min || 1; // avoid /0 on a flat series
+
+  // Log scale is only meaningful for a strictly-positive domain (prices). It is
+  // silently ignored otherwise so callers can offer the toggle unconditionally.
+  const useLog = (dims.scale ?? 'linear') === 'log' && min > 0;
+  const tv = (v: number) => (useLog ? Math.log10(v <= 0 ? min : v) : v);
+  const tMin = tv(min);
+  const tMax = tv(max);
+  const tSpan = tMax - tMin || 1; // avoid /0 on a flat series
 
   const xAt = (i: number) =>
     points.length === 1 ? pad + innerW / 2 : pad + (i / (points.length - 1)) * innerW;
-  const yAt = (v: number) => pad + innerH - ((v - min) / span) * innerH;
+  const yAt = (v: number) => pad + innerH - ((tv(v) - tMin) / tSpan) * innerH;
+
+  // Evenly-spaced gridlines in transformed space (so log ticks look even too).
+  const ticks: AxisTick[] =
+    max > min
+      ? Array.from({ length: TICK_STEPS + 1 }, (_, i) => {
+          const frac = i / TICK_STEPS;
+          const value = useLog ? 10 ** (tMin + tSpan * frac) : min + (max - min) * frac;
+          return { value, y: pad + innerH - frac * innerH };
+        })
+      : [];
 
   const coords: Pt[] = points.map((p, i) => ({ x: xAt(i), y: yAt(p.adjClose) }));
 
@@ -193,6 +230,8 @@ export function buildGeometry(
     overlays: overlayPaths,
     bands: bandPaths,
     candles: candleGeom,
+    ticks,
+    projectY: yAt,
     min,
     max,
   };

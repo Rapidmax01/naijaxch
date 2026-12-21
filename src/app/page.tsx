@@ -1,11 +1,20 @@
 import { dataStore } from '@/data';
-import { getNewsFeed } from '@/api';
+import { getMarketMovers, getNewsFeed } from '@/api';
 import { sectorColor } from '@/web/lib/sectors';
+import { MarketMovers } from '@/web/components/home/MarketMovers';
 import { NgxNewsFeed } from '@/web/components/home/NgxNewsFeed';
 import { usingSampleData } from '@/config/license';
 
+// Reads the source of truth at request time (live movers) — don't prerender
+// against the DB, and avoid fanning out a build-time query per company.
+export const dynamic = 'force-dynamic';
+
 export default async function HomePage() {
-  const [companies, news] = await Promise.all([dataStore.listCompanies(), getNewsFeed(10)]);
+  const [companies, news, movers] = await Promise.all([
+    dataStore.listCompanies(),
+    getNewsFeed(10),
+    getMarketMovers(5),
+  ]);
 
   return (
     <div className="home">
@@ -31,6 +40,8 @@ export default async function HomePage() {
           </a>
         </div>
       </section>
+
+      <MarketMovers data={movers} />
 
       <NgxNewsFeed items={news} />
 

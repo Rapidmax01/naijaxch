@@ -28,6 +28,7 @@ model Company {
   aiSummaries       AiSummary[]
   communityPosts    CommunityPost[]
   disclosures       Disclosure[]
+  priceAlerts       PriceAlert[]
 
   @@map("companies")
 }
@@ -125,6 +126,9 @@ model User {
   subscription  Subscription?
   communityPosts CommunityPost[]
   postReports    PostReport[]
+  notificationPref  NotificationPref?
+  priceAlerts       PriceAlert[]
+  notificationSends NotificationSend[]
 
   @@map("users")
 }
@@ -252,4 +256,61 @@ model WatchlistItem {
 
   @@id([userId, ticker])
   @@map("watchlist_items")
+}
+
+// --- Daily close digest & alerts (proposal 0011). PII (G4): never log rows.
+// Opt-in only (digest off by default); every table cascades on account
+// deletion. Unsubscribe uses stateless signed tokens (D-F), so no token table.
+
+model NotificationPref {
+  userId              String    @id @map("user_id")
+  digestEnabled       Boolean   @default(false) @map("digest_enabled")
+  /// When the user opted in to the digest (NDPA consent record); null = never.
+  digestConsentAt     DateTime? @map("digest_consent_at")
+  /// { watchlist, portfolio, market, filings, dates } booleans.
+  sections            Json      @default("{\"watchlist\":true,\"portfolio\":true,\"market\":true,\"filings\":true,\"dates\":true}")
+  showPortfolioValues Boolean   @default(false) @map("show_portfolio_values")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_pref")
+}
+
+// One user-defined EOD alert. kind: 'price-above' | 'price-below' | 'day-move' |
+// 'new-filing' | 'ca-upcoming'. Per-kind parameters are typed columns (NUMERIC,
+// never float) — a CHECK constraint in the migration enforces which are set.
+model PriceAlert {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  ticker      String
+  kind        String
+  level       Decimal?  @db.Decimal(20, 4) // ₦, price-above / price-below
+  percent     Decimal?  @db.Decimal(9, 4) // absolute %, day-move
+  daysBefore  Int?      @map("days_before") // ca-upcoming
+  active      Boolean   @default(true)
+  lastFiredOn DateTime? @map("last_fired_on") @db.Date
+  createdAt   DateTime  @default(now()) @map("created_at")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company     Company   @relation(fields: [ticker], references: [ticker], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([active, ticker])
+  @@map("price_alert")
+}
+
+// Idempotency + delivery log for digest/alert emails. ids + status ONLY —
+// never the email body, address, tickers or holdings (G4).
+model NotificationSend {
+  id                String    @id @default(cuid())
+  userId            String    @map("user_id")
+  kind              String // 'digest' | 'alert'
+  tradingDate       DateTime  @map("trading_date") @db.Date
+  status            String    @default("pending") // 'pending' | 'sent' | 'failed' | 'skipped'
+  providerMessageId String?   @map("provider_message_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  sentAt            DateTime? @map("sent_at")
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, tradingDate])
+  @@map("notification_send")
 }

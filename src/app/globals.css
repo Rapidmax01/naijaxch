@@ -2225,6 +2225,197 @@ button {
   white-space: nowrap;
 }
 
+/* ── Compare (multi-stock trend overlay) ───────────────────────────────── */
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.compare__picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.compare__chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+}
+
+.compare__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+}
+
+.compare__chip button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.compare__chip button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.compare__add {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.compare__hint {
+  color: var(--faint);
+  font-size: 0.85rem;
+}
+
+.compare-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.compare-chart__caption {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.compare-chart__svg {
+  width: 100%;
+  height: auto;
+  color: var(--faint);
+  touch-action: none;
+}
+
+.compare-chart__svg.is-locked {
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+.compare-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
+  padding: 0;
+  margin: 0;
+}
+
+.compare-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.compare-legend__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.compare-legend__ticker {
+  font-weight: 700;
+}
+
+.compare-legend__name {
+  color: var(--muted);
+  font-size: 0.85rem;
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare-legend__pct {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Entry points */
+.stock-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* Phones: actions drop below the title instead of running off the right edge. */
+@media (max-width: 560px) {
+  .stock-page__heading {
+    flex-direction: column;
+  }
+  .stock-page__actions {
+    justify-content: flex-start;
+  }
+}
+
+.compare-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+  color: inherit;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.compare-link:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.compare-link:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.watchlist__compare {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin: 0.25rem 0 1rem;
+}
+
+.screener__table th.is-select,
+.screener__table td.is-select {
+  width: 1%;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.compare-chart__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 /* ── Trend chart: gridline labels, 52-wk & corporate-action markers ─────── */
 .trendchart__wk52 {
   font-size: 0.8rem;
@@ -2274,6 +2465,14 @@ button {
   border-radius: 3px;
   pointer-events: auto;
   cursor: help;
+}
+
+.compare__benchmark {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  flex-basis: 100%;
 }
 
 /* ── Market movers (homepage attention board) ──────────────────────────── */

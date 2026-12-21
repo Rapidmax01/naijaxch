@@ -2,6 +2,7 @@
 export const NAV = [
   { href: '/', label: 'Markets' },
   { href: '/screener', label: 'Screener' },
+  { href: '/compare', label: 'Compare' },
   { href: '/heatmap', label: 'Heatmap' },
   { href: '/watchlist', label: 'Watchlist' },
   { href: '/portfolio', label: 'Portfolio' },

@@ -16,6 +16,9 @@
 }
 .trigger:hover { background: var(--paper-2); text-decoration: none; }
 .triggerCompact { padding: 0.2rem 0.5rem; font-size: 0.8rem; }
+/* Logged out, the trigger is an <a>; beat `.screener__table td a { display: flex }`
+   so the table bell stays a small inline button beside the remove ✕. */
+.trigger.triggerCompact { display: inline-flex; flex-direction: row; }
 
 .dialog {
   border: 1px solid var(--line);

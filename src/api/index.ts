@@ -1,5 +1,11 @@
 export { getAdjustedSeries } from './series';
 export { getPortfolioSeries } from './portfolio';
+export {
+  getMarketMovers,
+  type MarketMovers,
+  type Mover,
+  type MoverWindow,
+} from './movers';
 export { getReportCard } from './report-card';
 export { getGrowthReport } from './growth';
 export { getPeHistory } from './valuation';

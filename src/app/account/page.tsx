@@ -43,6 +43,10 @@ export default async function AccountPage() {
         </div>
       </dl>
 
+      <p>
+        <a href="/account/notifications">Email &amp; alerts →</a>
+      </p>
+
       <AccountActions emailVerified={emailVerified} />
     </div>
   );

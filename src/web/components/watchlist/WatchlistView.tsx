@@ -9,6 +9,7 @@
 import { formatNaira, formatPct } from '@/series';
 import type { ScreenerRow } from '../screener/types';
 import { useWatchlist } from './useWatchlist';
+import { AlertMeButton } from '../notifications/AlertMeButton';
 
 export function WatchlistView({ rows }: { rows: ScreenerRow[] }) {
   const { list, ready, toggle } = useWatchlist();
@@ -54,6 +55,7 @@ export function WatchlistView({ rows }: { rows: ScreenerRow[] }) {
               {r.dividendYield == null ? '—' : `${r.dividendYield}%`}
             </td>
             <td className="is-numeric">
+              <AlertMeButton ticker={r.ticker} price={r.price} compact />{' '}
               <button
                 type="button"
                 className="watchlist__remove"

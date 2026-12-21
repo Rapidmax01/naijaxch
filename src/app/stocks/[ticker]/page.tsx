@@ -19,6 +19,8 @@ import { CorporateActions } from '@/web/components/company/CorporateActions';
 import { DelayedQuoteBadge } from '@/web/components/company/DelayedQuoteBadge';
 import { SectorContext } from '@/web/components/company/SectorContext';
 import { WatchButton } from '@/web/components/watchlist/WatchButton';
+import { AlertMeButton } from '@/web/components/notifications/AlertMeButton';
+import notifyStyles from '@/web/components/notifications/notifications.module.css';
 import { UpgradePrompt } from '@/web/components/billing/UpgradePrompt';
 import { Disclaimer } from '@/web/components/common/Disclaimer';
 import { isPremium } from '@/billing';
@@ -66,7 +68,10 @@ export default async function StockPage({ params }: { params: { ticker: string }
           </p>
           <DelayedQuoteBadge ticker={company.ticker} />
         </div>
-        <WatchButton ticker={company.ticker} />
+        <div className={notifyStyles.headActions}>
+          <WatchButton ticker={company.ticker} />
+          <AlertMeButton ticker={company.ticker} price={series.points.at(-1)?.adjClose} />
+        </div>
       </div>
 
       <TrendChart series={series} label={company.name} premium={premium} />

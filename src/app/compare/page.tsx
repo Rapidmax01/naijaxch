@@ -3,6 +3,7 @@ import { dataStore } from '@/data';
 import { isPremium } from '@/billing';
 import { CompareBuilder } from '@/web/components/compare/CompareBuilder';
 import { Disclaimer } from '@/web/components/common/Disclaimer';
+import { ShareButton } from '@/web/components/common/ShareButton';
 
 // Reads the source of truth at request time — don't prerender against the DB.
 export const dynamic = 'force-dynamic';
@@ -32,11 +33,13 @@ export async function generateMetadata({
     : 'Compare NGX stocks by trend | NaijaXch';
   const description =
     'Overlay NGX names on one trend chart, rebased to % change so different price levels compare fairly. General information — not personalised advice.';
+  const image = symbols.length ? `/api/og/compare?symbols=${symbols.join(',')}` : '/api/og/compare';
 
   return {
     title,
     description,
-    openGraph: { title, description, type: 'website' },
+    openGraph: { title, description, type: 'website', images: [image] },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
   };
 }
 
@@ -56,6 +59,7 @@ export default async function ComparePage({
 
       <div className="stock-page__heading">
         <h1 className="stock-page__title">Compare stocks</h1>
+        <ShareButton title="Compare NGX stocks by trend" />
       </div>
       <p className="stock-page__sector">
         Overlay NGX names on one trend chart, rebased to % change so different price levels compare

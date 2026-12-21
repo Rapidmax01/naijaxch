@@ -6,6 +6,7 @@ import { HeaderAuth } from '@/web/components/auth/HeaderAuth';
 import { SiteNav } from '@/web/components/layout/SiteNav';
 import { NAV } from '@/web/components/layout/nav';
 import { DISCLAIMER_TEXT } from '@/web/components/common/Disclaimer';
+import { SITE_URL } from '@/web/lib/site';
 
 const sans = Hanken_Grotesk({
   subsets: ['latin'],
@@ -19,6 +20,7 @@ const display = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'NaijaXch — Fluid NGX trend analysis',
   description:
     'The first platform that makes NGX (Nigerian Exchange) trend analysis fluid. Research, tools, and community for Nigerian stocks. Delayed/end-of-day data.',

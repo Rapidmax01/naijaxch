@@ -48,6 +48,49 @@ export interface WindowStats {
   avgVolume: number;
 }
 
+/** Trading days in a 52-week lookback. */
+const FIFTY_TWO_WEEK_DAYS = 252;
+
+export interface FiftyTwoWeekStats {
+  /** Highest adjusted high over the trailing 52 weeks (₦, 2 dp). */
+  high: number;
+  /** Lowest adjusted low over the trailing 52 weeks (₦, 2 dp). */
+  low: number;
+  /** How far the latest close sits below the 52-week high (%, ≥ 0). */
+  pctBelowHigh: number;
+  /** How far the latest close sits above the 52-week low (%, ≥ 0). */
+  pctAboveLow: number;
+}
+
+/**
+ * 52-week high/low over the trailing ~252 trading days and where the latest
+ * close sits within that range. Computed from the adjusted series (G6 / TS1),
+ * decimal math, rounded (TS3). Independent of the chart's selected timeframe.
+ */
+export function fiftyTwoWeekStats(series: PriceSeries): FiftyTwoWeekStats | null {
+  const pts = series.points;
+  if (pts.length === 0) return null;
+
+  const window = pts.slice(-FIFTY_TWO_WEEK_DAYS);
+  let high = -Infinity;
+  let low = Infinity;
+  for (const p of window) {
+    if (p.adjHigh > high) high = p.adjHigh;
+    if (p.adjLow < low) low = p.adjLow;
+  }
+
+  const latest = new Decimal(pts[pts.length - 1]!.adjClose);
+  const h = new Decimal(high);
+  const l = new Decimal(low);
+
+  return {
+    high: h.toDecimalPlaces(2).toNumber(),
+    low: l.toDecimalPlaces(2).toNumber(),
+    pctBelowHigh: h.isZero() ? 0 : h.minus(latest).div(h).times(100).toDecimalPlaces(2).toNumber(),
+    pctAboveLow: l.isZero() ? 0 : latest.minus(l).div(l).times(100).toDecimalPlaces(2).toNumber(),
+  };
+}
+
 /** Heuristic threshold (sum of window volume) below which we hint "thinly traded". */
 const THIN_VOLUME_THRESHOLD = 1000;
 

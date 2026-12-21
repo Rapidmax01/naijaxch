@@ -50,6 +50,37 @@ describe('buildGeometry', () => {
   });
 });
 
+describe('buildGeometry scale + ticks', () => {
+  const dims = { width: 100, height: 100, padding: 0 };
+
+  it('emits TICK_STEPS+1 evenly spaced linear gridlines spanning the domain', () => {
+    const g = buildGeometry(pts([0, 100]), dims);
+    expect(g.ticks).toHaveLength(5);
+    expect(g.ticks[0]!.value).toBe(0);
+    expect(g.ticks[4]!.value).toBe(100);
+    expect(g.ticks[2]!.value).toBe(50); // midpoint
+    expect(g.ticks[0]!.y).toBeCloseTo(100, 6); // min at the bottom
+    expect(g.ticks[4]!.y).toBeCloseTo(0, 6); // max at the top
+  });
+
+  it('no ticks for a flat series', () => {
+    expect(buildGeometry(pts([5, 5]), dims).ticks).toEqual([]);
+  });
+
+  it('log scale compresses a wide positive range', () => {
+    // Domain 1..100: on a log axis the geometric midpoint (10) sits at the middle.
+    const g = buildGeometry(pts([1, 10, 100]), { ...dims, scale: 'log' });
+    expect(g.coords[0]!.y).toBeCloseTo(100, 6); // 1 → bottom
+    expect(g.coords[2]!.y).toBeCloseTo(0, 6); // 100 → top
+    expect(g.coords[1]!.y).toBeCloseTo(50, 6); // 10 → middle (linear would be ~91)
+  });
+
+  it('ignores log for a non-positive domain (falls back to linear)', () => {
+    const g = buildGeometry(pts([0, 50, 100]), { ...dims, scale: 'log' });
+    expect(g.coords[1]!.y).toBeCloseTo(50, 6); // linear midpoint, not log
+  });
+});
+
 describe('buildGeometry overlays', () => {
   const dims = { width: 100, height: 100, padding: 0 };
 

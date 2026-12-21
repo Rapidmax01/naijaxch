@@ -74,7 +74,7 @@ export default async function StockPage({ params }: { params: { ticker: string }
         </div>
       </div>
 
-      <TrendChart series={series} label={company.name} premium={premium} />
+      <TrendChart series={series} label={company.name} premium={premium} actions={actions} />
 
       {aiSummary &&
         (premium ? <AiSummary data={aiSummary} /> : <UpgradePrompt feature="AI summaries" />)}

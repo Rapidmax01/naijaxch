@@ -12,11 +12,13 @@
 
 import { useMemo, useRef, useState } from 'react';
 import type { PriceSeries } from '@/series/types';
+import type { CorporateAction } from '@/data/types';
 import {
   DEFAULT_TIMEFRAME,
   TIMEFRAMES,
   bollinger,
   ema,
+  fiftyTwoWeekStats,
   formatCompact,
   formatDate,
   formatNaira,
@@ -28,7 +30,14 @@ import {
   windowStats,
   type Timeframe,
 } from '@/series';
-import { buildGeometry, buildOscillator, buildVolumeBars, nearestIndex } from './geometry';
+import { buildGeometry, buildOscillator, buildVolumeBars, nearestIndex, type AxisScale } from './geometry';
+import { actionBadge, actionLabel, buildActionMarkers } from './markers';
+
+/** Compact ₦ label for a value-axis tick (SVG-free, so no text stretch). */
+function axisLabel(value: number): string {
+  if (Math.abs(value) >= 1000) return `₦${formatCompact(value)}`;
+  return `₦${value.toFixed(value < 10 ? 1 : 0)}`;
+}
 
 const VIEW_W = 720;
 const VIEW_H = 240;
@@ -68,13 +77,23 @@ export interface TrendChartProps {
   premium?: boolean;
   /** Offer the candlestick view (off for portfolio value, which has no OHLC). */
   allowCandles?: boolean;
+  /** Corporate actions to pin on the timeline (bonus/rights/split ex-dates). */
+  actions?: CorporateAction[];
 }
 
-export function TrendChart({ series, label, premium = true, allowCandles = true }: TrendChartProps) {
+export function TrendChart({
+  series,
+  label,
+  premium = true,
+  allowCandles = true,
+  actions,
+}: TrendChartProps) {
   const [timeframe, setTimeframe] = useState<Timeframe>(DEFAULT_TIMEFRAME);
+  const [scale, setScale] = useState<AxisScale>('linear');
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
   const [activeInd, setActiveInd] = useState<Set<string>>(() => new Set(['ma50']));
   const [showBB, setShowBB] = useState(false);
+  const [showEvents, setShowEvents] = useState(true);
   const [chartType, setChartType] = useState<ChartType>('line');
   const [showVolume, setShowVolume] = useState(false);
   const [oscillator, setOscillator] = useState<Oscillator>('off');
@@ -125,12 +144,21 @@ export function TrendChart({ series, label, premium = true, allowCandles = true 
     () =>
       buildGeometry(
         windowed.points,
-        { width: VIEW_W, height: VIEW_H, padding: 12 },
+        { width: VIEW_W, height: VIEW_H, padding: 12, scale },
         overlays,
         showCandles,
         bands,
       ),
-    [windowed, overlays, showCandles, bands],
+    [windowed, overlays, showCandles, bands, scale],
+  );
+
+  // 52-week high/low is computed over the full series (independent of timeframe).
+  const wk52 = useMemo(() => fiftyTwoWeekStats(series), [series]);
+
+  // Corporate-action markers that fall inside the visible window.
+  const actionMarkers = useMemo(
+    () => (showEvents ? buildActionMarkers(windowed.points, actions) : []),
+    [showEvents, windowed, actions],
   );
 
   const volumeBars = useMemo(
@@ -210,6 +238,13 @@ export function TrendChart({ series, label, premium = true, allowCandles = true 
             {scrubIndex != null ? formatDate(activePoint.date) : ` ${timeframe}`}
           </span>
         </div>
+        {wk52 && (
+          <div className="trendchart__wk52" role="note">
+            52-wk {formatNaira(wk52.low)}–{formatNaira(wk52.high)}
+            <span className="trendchart__wk52-sep"> · </span>
+            {wk52.pctBelowHigh}% below high
+          </div>
+        )}
         {stats.lowVolume && (
           <div className="trendchart__hint" role="note">
             Thinly traded over this window — prices may move on low volume.
@@ -263,6 +298,18 @@ export function TrendChart({ series, label, premium = true, allowCandles = true 
             <stop offset="100%" style={{ stopColor: color, stopOpacity: 0 }} />
           </linearGradient>
         </defs>
+        {/* Value-axis gridlines (labels are rendered as HTML to avoid stretch). */}
+        {geometry.ticks.map((t) => (
+          <line
+            key={`grid-${t.value}`}
+            x1={0}
+            x2={VIEW_W}
+            y1={t.y}
+            y2={t.y}
+            stroke="currentColor"
+            strokeOpacity={0.08}
+          />
+        ))}
         {/* Reference line at the window's starting price (faint dashed). */}
         <line
           x1={0}
@@ -273,6 +320,46 @@ export function TrendChart({ series, label, premium = true, allowCandles = true 
           strokeOpacity={0.3}
           strokeDasharray="3 5"
         />
+        {/* 52-week high/low markers — drawn only when inside the visible domain. */}
+        {wk52 && showEvents && wk52.high <= geometry.max && wk52.high >= geometry.min && (
+          <line
+            x1={0}
+            x2={VIEW_W}
+            y1={geometry.projectY(wk52.high)}
+            y2={geometry.projectY(wk52.high)}
+            stroke="var(--gold)"
+            strokeOpacity={0.5}
+            strokeDasharray="2 4"
+          />
+        )}
+        {wk52 && showEvents && wk52.low <= geometry.max && wk52.low >= geometry.min && (
+          <line
+            x1={0}
+            x2={VIEW_W}
+            y1={geometry.projectY(wk52.low)}
+            y2={geometry.projectY(wk52.low)}
+            stroke="var(--gold)"
+            strokeOpacity={0.5}
+            strokeDasharray="2 4"
+          />
+        )}
+        {/* Corporate-action ex-date pins (bonus/rights/split). */}
+        {actionMarkers.map((m) => {
+          const c = geometry.coords[m.index];
+          if (!c) return null;
+          return (
+            <line
+              key={`ca-${m.action.exDate}`}
+              x1={c.x}
+              x2={c.x}
+              y1={0}
+              y2={VIEW_H}
+              stroke="var(--gold)"
+              strokeOpacity={0.4}
+              strokeDasharray="2 3"
+            />
+          );
+        })}
         {geometry.bands.map((b) => (
           <path key={b.key} d={b.fill} fill={BB_COLOR} fillOpacity={0.08} stroke="none" />
         ))}
@@ -331,6 +418,33 @@ export function TrendChart({ series, label, premium = true, allowCandles = true 
           </g>
         )}
       </svg>
+        {!locked && (
+          <div className="trendchart__annot" aria-hidden>
+            {geometry.ticks.map((t) => (
+              <span
+                key={`axis-${t.value}`}
+                className="trendchart__axis-label"
+                style={{ top: `${(t.y / VIEW_H) * 100}%` }}
+              >
+                {axisLabel(t.value)}
+              </span>
+            ))}
+            {actionMarkers.map((m) => {
+              const c = geometry.coords[m.index];
+              if (!c) return null;
+              return (
+                <span
+                  key={`evt-${m.action.exDate}`}
+                  className="trendchart__event"
+                  style={{ left: `${(c.x / VIEW_W) * 100}%` }}
+                  title={`${actionLabel(m.action)} · ex ${formatDate(m.action.exDate)}`}
+                >
+                  {actionBadge(m.action.type)}
+                </span>
+              );
+            })}
+          </div>
+        )}
         {locked && (
           <div className="trendchart__lock">
             <p>Full history (5Y / Max) is a Premium feature.</p>
@@ -469,6 +583,19 @@ export function TrendChart({ series, label, premium = true, allowCandles = true 
               ))}
             </div>
           )}
+          <div className="trendchart__types" role="group" aria-label="Price scale">
+            {(['linear', 'log'] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={`trendchart__type${scale === s ? ' is-active' : ''}`}
+                aria-pressed={scale === s}
+                onClick={() => setScale(s)}
+              >
+                {s === 'linear' ? 'Lin' : 'Log'}
+              </button>
+            ))}
+          </div>
           <div className="trendchart__indicators" role="group" aria-label="Indicators">
             {LINE_INDICATORS.map((ind) => {
               const on = activeInd.has(ind.key);
@@ -516,6 +643,16 @@ export function TrendChart({ series, label, premium = true, allowCandles = true 
               Vol
             </button>
           )}
+          <button
+            type="button"
+            className={`trendchart__ind${showEvents ? ' is-on' : ''}`}
+            aria-pressed={showEvents}
+            style={{ ['--ma' as string]: 'var(--gold)' }}
+            onClick={() => setShowEvents((v) => !v)}
+          >
+            <span className="trendchart__ind-dot" aria-hidden />
+            Events
+          </button>
           <div className="trendchart__osc-sel" role="group" aria-label="Oscillator">
             {(['off', 'rsi', 'macd'] as const).map((o) => (
               <button

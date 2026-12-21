@@ -1211,7 +1211,12 @@ button {
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
+  /* Clip to the rounded corners. `clip` (unlike `hidden`) doesn't make the
+     table a scroll container, so the sticky header below sticks to the page
+     instead of sitting 56px down inside the table over the first row.
+     `hidden` stays as the fallback for browsers without `clip`. */
   overflow: hidden;
+  overflow: clip;
   box-shadow: var(--shadow-sm);
 }
 .screener__table th,

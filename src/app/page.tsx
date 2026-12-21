@@ -3,7 +3,28 @@ import { getMarketMovers, getNewsFeed } from '@/api';
 import { sectorColor } from '@/web/lib/sectors';
 import { MarketMovers } from '@/web/components/home/MarketMovers';
 import { NgxNewsFeed } from '@/web/components/home/NgxNewsFeed';
+import { JsonLd } from '@/web/components/common/JsonLd';
+import { SITE_URL } from '@/web/lib/site';
 import { usingSampleData } from '@/config/license';
+
+const HOME_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: 'NaijaXch',
+      url: SITE_URL,
+      description:
+        'Fluid NGX (Nigerian Exchange) trend analysis — interactive charts, research, tools and community for Nigerian stocks. Delayed / end-of-day data.',
+    },
+    {
+      '@type': 'Organization',
+      name: 'NaijaXch',
+      url: SITE_URL,
+      description: 'Fluid NGX trend analysis — research, tools and community for Nigerian stocks.',
+    },
+  ],
+};
 
 // Reads the source of truth at request time (live movers) — don't prerender
 // against the DB, and avoid fanning out a build-time query per company.
@@ -18,6 +39,7 @@ export default async function HomePage() {
 
   return (
     <div className="home">
+      <JsonLd data={HOME_JSON_LD} />
       <section className="home__hero">
         <span className="eyebrow">NGX · delayed / end-of-day</span>
         <h1 className="home__title">

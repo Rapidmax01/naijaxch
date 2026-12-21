@@ -7,6 +7,15 @@ export {
   type Mover,
   type MoverWindow,
 } from './movers';
+export {
+  getCompareShareData,
+  getStockShareData,
+  sparklinePath,
+  SPARK_H,
+  SPARK_W,
+  type CompareShareData,
+  type StockShareData,
+} from './share';
 export { getReportCard } from './report-card';
 export { getGrowthReport } from './growth';
 export { getPeHistory } from './valuation';

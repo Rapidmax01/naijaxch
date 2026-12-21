@@ -2604,3 +2604,11 @@ button {
   color: var(--faint);
   margin: 0.2rem 0.35rem;
 }
+
+.stock-page__intro {
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  max-width: 68ch;
+  margin: 0.25rem 0 1rem;
+}

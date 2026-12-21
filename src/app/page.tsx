@@ -2,6 +2,7 @@ import { dataStore } from '@/data';
 import { getNewsFeed } from '@/api';
 import { sectorColor } from '@/web/lib/sectors';
 import { NgxNewsFeed } from '@/web/components/home/NgxNewsFeed';
+import { usingSampleData } from '@/config/license';
 
 export default async function HomePage() {
   const [companies, news] = await Promise.all([dataStore.listCompanies(), getNewsFeed(10)]);
@@ -59,7 +60,9 @@ export default async function HomePage() {
       </ul>
 
       <p className="home__note">
-        Sample data only — placeholder figures until the licensed NGX delayed/EOD feed is wired.
+        {usingSampleData()
+          ? 'Sample data only — placeholder figures until the licensed NGX delayed/EOD feed is wired.'
+          : 'NGX delayed / end-of-day data, shown under licence.'}
       </p>
     </div>
   );

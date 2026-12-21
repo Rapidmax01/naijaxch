@@ -147,6 +147,20 @@ export async function setAlertActive(
   return { ok: true };
 }
 
+/**
+ * One-click unsubscribe (signed link, no login). 'digest' turns the digest off
+ * and clears the consent stamp; 'alerts' pauses every alert. Idempotent; a
+ * deleted account is simply a no-op.
+ */
+export async function unsubscribe(userId: string, stream: 'digest' | 'alerts'): Promise<void> {
+  const db = getPrismaClient();
+  if (stream === 'alerts') {
+    await db.priceAlert.updateMany({ where: { userId, active: true }, data: { active: false } });
+    return;
+  }
+  await db.notificationPref.updateMany({ where: { userId }, data: { digestEnabled: false, digestConsentAt: null } });
+}
+
 export async function deleteAlert(userId: string, id: string): Promise<boolean> {
   const res = await getPrismaClient().priceAlert.deleteMany({ where: { id, userId } });
   return res.count > 0;

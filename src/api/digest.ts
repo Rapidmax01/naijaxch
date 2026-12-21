@@ -251,55 +251,50 @@ export function buildDigest(recipient: DigestRecipient, inputs: DigestInputs): D
   return model;
 }
 
+/** Market-wide inputs for one trading day, shared by every recipient. */
+export type DigestMarket = Omit<DigestInputs, 'sampleData'> & { sampleData: boolean };
+
 /**
- * Gather inputs from the source of truth and build one recipient's digest.
- * `tradingDate` defaults to the latest trading day in the data.
+ * Load everything a digest needs from the source of truth ONCE (all covered
+ * names' adjusted series, disclosures and corporate actions). The daily job
+ * reuses it for every recipient; `tradingDate` defaults to the latest day in
+ * the data. Returns null when there is no data at all.
  */
-export async function getDigest(
-  recipient: DigestRecipient,
-  opts: { tradingDate?: string } = {},
-): Promise<DigestModel | null> {
+export async function loadDigestMarket(opts: { tradingDate?: string } = {}): Promise<DigestMarket | null> {
   const companyList = await dataStore.listCompanies();
   const companies = new Map(companyList.map((c) => [c.ticker, c]));
-
   const series = new Map<Ticker, PriceSeries>();
+  const disclosures = new Map<Ticker, Disclosure[]>();
+  const corporateActions = new Map<Ticker, CorporateAction[]>();
   await Promise.all(
     companyList.map(async (c) => {
-      const s = await getAdjustedSeries(c.ticker);
+      const [s, d, a] = await Promise.all([
+        getAdjustedSeries(c.ticker),
+        dataStore.getDisclosures(c.ticker),
+        dataStore.getCorporateActions(c.ticker),
+      ]);
       if (s && s.points.length > 0) series.set(c.ticker, s);
+      disclosures.set(c.ticker, d);
+      corporateActions.set(c.ticker, a);
     }),
   );
 
   let tradingDate = opts.tradingDate;
   if (!tradingDate) {
     for (const s of series.values()) {
-      const d = s.points.at(-1)!.date;
-      if (!tradingDate || d > tradingDate) tradingDate = d;
+      const last = s.points.at(-1)!.date;
+      if (!tradingDate || last > tradingDate) tradingDate = last;
     }
   }
   if (!tradingDate) return null;
+  return { tradingDate, companies, series, disclosures, corporateActions, sampleData: usingSampleData() };
+}
 
-  const relevant = uniq([
-    ...recipient.watchlist,
-    ...recipient.holdings.map((h) => h.ticker),
-    ...recipient.alerts.map((a) => a.rule.ticker),
-  ]).filter((t) => companies.has(t));
-  const disclosures = new Map<Ticker, Disclosure[]>();
-  const corporateActions = new Map<Ticker, CorporateAction[]>();
-  await Promise.all(
-    relevant.map(async (t) => {
-      const [d, a] = await Promise.all([dataStore.getDisclosures(t), dataStore.getCorporateActions(t)]);
-      disclosures.set(t, d);
-      corporateActions.set(t, a);
-    }),
-  );
-
-  return buildDigest(recipient, {
-    tradingDate,
-    companies,
-    series,
-    disclosures,
-    corporateActions,
-    sampleData: usingSampleData(),
-  });
+/** Build one recipient's digest (loads market data; use loadDigestMarket + buildDigest for many). */
+export async function getDigest(
+  recipient: DigestRecipient,
+  opts: { tradingDate?: string } = {},
+): Promise<DigestModel | null> {
+  const market = await loadDigestMarket(opts);
+  return market ? buildDigest(recipient, market) : null;
 }
